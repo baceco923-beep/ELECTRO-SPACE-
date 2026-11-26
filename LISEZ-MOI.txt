@@ -1,0 +1,38 @@
+ELECTRO SPACE : التشغيل من الألف للياء (حوالي 20 دقيقة)
+
+A) SUPABASE
+1) supabase.com : Sign up ثم New project (اسم + كلمة سر قوية). استنى دقيقتين حتى يكمل.
+2) افتح schema.sql بالـ Bloc-notes. بدّل VOTRE_EMAIL@exemple.com بالإيميل متاعك (يولّي admin).
+   Ctrl+A ثم Ctrl+C.
+3) في Supabase : SQL Editor > New query > Ctrl+V > Run. لازم يطلع Success. شغّلو مرة وحدة برك.
+4) Authentication > Sign In / Providers > Email : طفّي "Confirm email" ثم Save. (قبل ما تسجّل أي حساب)
+5) اضغط Connect (فوق) أو Settings > API Keys. انسخ Project URL و Publishable key (sb_publishable_...).
+   ما تحطّش Secret key أبدا.
+
+B) config.js
+6) افتح config.js بالـ Bloc-notes. الصق URL والـ Publishable key، وحط رقم الواتساب. Ctrl+S.
+   تأكد الاسم يبقى config.js (مش config.js.txt).
+
+C) التجربة
+7) double click على index.html. سجّل بإيميل الأدمين (نفس الإيميل متاع الخطوة 2).
+8) افتح admin.html. زيد منتوج + صورة + ألوان (Variantes)، وجرّب تطلب.
+
+D) النشر
+9) app.netlify.com/drop : اسحب مجلد electro-space كامل. تاخذ رابط .netlify.app.
+   اعمل حساب Netlify باش تحتفظ بالموقع.
+10) تبدّل شي في config.js أو الملفات؟ اسحب المجلد من جديد لنفس الموقع (Production deploys).
+    المنتوجات والصور والأسعار تبدّلها من admin.html وما تحتاجش تعاود النشر.
+
+المشاكل المعروفة
+- يظهر "Configuration requise" : config.js باقي فيه VOTRE، ولا الملف ما تحفظش.
+- "Email not confirmed" : طفّيت Confirm email بعد التسجيل. امسح المستخدم من Authentication > Users وسجّل من جديد.
+- "Accès refusé" في admin : الإيميل ما يطابقش. في SQL Editor شغّل :
+  update profiles set role='admin' where email='emailك';
+- SQL طلّع error : اعمل New project جديد وعاود الخطوة 2 و3 (شغّلو مرة وحدة).
+- الصور ما تتحمّلش : SQL ما تشغّلش كامل.
+
+
+IDENTITÉ VISUELLE & IMAGES
+- Palette personnalisée : noir #111111, jaune #FFD400, gris clair et petites touches bleues dans les photos produits.
+- Images de démonstration originales incluses dans assets/products/. Elles illustrent la sélection visuelle de la page d’accueil.
+- Pour vendre un produit réel, ajoutez-le depuis admin.html et téléversez ses propres photos, prix, stock et variantes. Les visuels de démonstration ne représentent pas une marque ou un modèle commercial garanti.

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Electro Space | Tech & accessoires</title>
+<link rel="icon" type="image/svg+xml" href="logo-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="top">
+<a class="logo" href="#/"><img src="logo-mark.svg" alt="" width="38" height="38"><span>Electro <b>Space</b></span></a>
+<form id="sf" class="search" role="search"><input name="q" placeholder="Rechercher un produit" aria-label="Rechercher un produit"></form>
+<nav class="nav"><a href="#/categories">Catégories</a><a href="#/catalogue">Catalogue</a><a href="#/catalogue?o=1">Offres</a><a id="acc" href="#/connexion">Connexion</a><a href="#/panier" class="cartb">Panier <b id="cnt">0</b></a></nav>
+</div></header>
+<main id="app" class="w"></main>
+<footer><div class="w"><div class="foot">
+<div><p class="flogo">Electro Space</p><p>contact@electro-space.example</p><div class="soc"><a href="#" aria-label="Facebook">f</a><a href="#" aria-label="Instagram">ig</a><a href="#" aria-label="TikTok">tt</a></div></div>
+<div><h4>Catégories</h4><div id="fcats"></div></div>
+<div><h4>Informations</h4><a href="#/page/cgv">Conditions générales</a><a href="#/page/remboursement">Politique de remboursement</a><a href="#/page/confidentialite">Confidentialité</a><a href="#/page/livraison">Livraison</a><a href="#/page/faq">FAQ</a></div>
+<div><h4>Electro Space</h4><a href="#/page/apropos">À propos</a><a href="#/page/contact">Contact</a></div></div>
+<p class="fw" aria-hidden="true">Electro Space</p></div></footer>
+<a id="wa" class="wa" target="_blank" rel="noopener">WhatsApp</a><div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
+<script src="config.js"></script><script src="app.js"></script></body></html>

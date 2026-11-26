@@ -1,0 +1,60 @@
+const sb=window.sb,$=s=>document.querySelector(s),root=$('#root');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toFixed(3).replace('.',',')+' DT';
+const ST={en_attente:'En attente',confirmee:'Confirmée',expediee:'Expédiée',livree:'Livrée',annulee:'Annulée'};
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const lbl=v=>[v.color,v.type].filter(Boolean).join(' / ')||'Standard';
+const up=async files=>Promise.all([...files].map(async f=>{const path=Date.now()+'-'+Math.random().toString(36).slice(2,6)+'-'+f.name.replace(/[^\w.-]/g,'_');const{error}=await sb.storage.from('product-images').upload(path,f);if(error)throw error;return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl}));
+let tab='produits';
+async function init(){if(!CFG.ready){root.innerHTML='<div class="note"><b>Configuration requise.</b> Renseignez config.js (URL et clé publishable Supabase).</div>';return}
+ const{data:{session}}=await sb.auth.getSession();if(!session)return loginView();
+ const{data:p}=await sb.from('profiles').select('role').eq('id',session.user.id).single();
+ if(p?.role!=='admin'){root.innerHTML='<div class="box narrow"><h1>Accès refusé</h1><p>Ce compte n\'est pas administrateur.</p><br><button class="btn" id="lo">Se déconnecter</button></div>';$('#lo').onclick=async()=>{await sb.auth.signOut();init()};return}
+ dash()}
+function loginView(){root.innerHTML=`<form id="lf" class="box narrow"><div class="alogo"><img src="logo-mark.svg" alt="" width="72" height="72"><p class="logo">Electro <b>Space</b></p><p>Administration</p></div><label>E-mail<input name="email" type="email" required></label><label>Mot de passe<input name="password" type="password" required></label><button class="btn">Se connecter</button><p id="err" class="ko"></p></form>`;
+ $('#lf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const{error}=await sb.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});error?$('#err').textContent='Identifiants incorrects.':init()}}
+function dash(){const T={produits:'Produits',categories:'Catégories',commandes:'Commandes',clients:'Clients',avis:'Avis'};
+ root.innerHTML=`<div class="tabs">${Object.entries(T).map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}<button id="lo">Déconnexion</button></div><div id="tab"></div>`;
+ root.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;dash()});$('#lo').onclick=async()=>{await sb.auth.signOut();init()};
+ ({produits:tProd,categories:tCat,commandes:tOrd,clients:tCli,avis:tRev})[tab]()}
+async function tProd(){const[{data:cs},{data:ps},{data:vs}]=await Promise.all([sb.from('categories').select('*').order('name'),sb.from('products').select('*').order('created_at',{ascending:false}),sb.from('product_variants').select('product_id,stock')]);
+ const nv=id=>(vs||[]).filter(v=>v.product_id===id).length;
+ $('#tab').innerHTML=`<form id="pf" class="box"><h2>Produit</h2><input type="hidden" name="id"><div class="fgrid"><label>Nom<input name="name" required></label><label>Catégorie<select name="category_id">${cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label><label>Prix (DT)<input name="price" type="number" step="0.001" min="0" required></label><label>Prix promo (DT)<input name="sale_price" type="number" step="0.001" min="0"></label><label>Stock (sans variantes)<input name="stock" type="number" min="0" value="0" required></label><label>Image principale<input name="image" type="file" accept="image/*"></label></div><label>Description<textarea name="description" rows="3"></textarea></label><label class="chk"><input name="is_featured" type="checkbox"> À la une</label><button class="btn">Enregistrer le produit</button> <button type="reset" class="btn ghost">Annuler</button></form>
+ <div style="overflow-x:auto"><table><tr><th></th><th>Nom</th><th>Prix</th><th>Promo</th><th>Stock</th><th>Variantes</th><th></th></tr>${ps.map(p=>`<tr><td>${p.image_url?`<img src="${esc(p.image_url)}" width="48" height="48" style="border-radius:10px;object-fit:cover" alt="">`:''}</td><td>${esc(p.name)}</td><td>${fmt(p.price)}</td><td>${p.sale_price!=null?fmt(p.sale_price):'-'}</td><td>${p.stock}</td><td>${nv(p.id)}</td><td><button class="btn sm" data-e="${p.id}">Modifier</button> <button class="btn sm" data-v="${p.id}">Variantes</button> <button class="btn sm ghost" style="color:#b91c1c;border-color:#b91c1c" data-d="${p.id}">Supprimer</button></td></tr>`).join('')}</table></div>`;
+ const f=$('#pf');
+ f.onsubmit=async e=>{e.preventDefault();const v=n=>f.elements[n].value;let url;
+  try{if(f.elements.image.files[0])url=(await up([f.elements.image.files[0]]))[0]}catch(x){return alert(x.message)}
+  const row={name:v('name'),description:v('description'),category_id:v('category_id')||null,price:+v('price'),sale_price:v('sale_price')===''?null:+v('sale_price'),stock:+v('stock'),is_featured:f.elements.is_featured.checked};if(url)row.image_url=url;
+  const id=v('id');const{error}=id?await sb.from('products').update(row).eq('id',id):await sb.from('products').insert(row);if(error)return alert(error.message);tProd()};
+ $('#tab').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.e){const p=ps.find(x=>x.id===b.dataset.e);for(const k of['id','name','description','category_id','price','stock'])f.elements[k].value=p[k]??'';f.elements.sale_price.value=p.sale_price??'';f.elements.is_featured.checked=!!p.is_featured;scrollTo(0,0)}
+  if(b.dataset.v)tVar(b.dataset.v);
+  if(b.dataset.d&&confirm('Supprimer ce produit et ses variantes ?')){const{error}=await sb.from('products').delete().eq('id',b.dataset.d);if(error)alert(error.message);tProd()}}}
+async function tVar(pid){const[{data:p},{data:vs}]=await Promise.all([sb.from('products').select('name').eq('id',pid).single(),sb.from('product_variants').select('*').eq('product_id',pid).order('created_at')]);
+ $('#tab').innerHTML=`<button class="btn ghost sm" id="back">Retour aux produits</button><h2 style="margin:16px 0">Variantes de ${esc(p.name)}</h2>
+ <form id="vf" class="box"><input type="hidden" name="id"><div class="fgrid"><label>Couleur<input name="color" placeholder="Noir, Blanc, Bleu…"></label><label>Type ou modèle<input name="type" placeholder="Ex : USB-C, 20 W…"></label><label>Prix spécifique (DT, facultatif)<input name="price" type="number" step="0.001" min="0"></label><label>Stock<input name="stock" type="number" min="0" value="0" required></label><label>Ajouter des images<input name="images" type="file" accept="image/*" multiple></label></div><button class="btn">Enregistrer la variante</button> <button type="reset" class="btn ghost">Annuler</button></form>
+ ${vs.map(v=>`<div class="box"><b>${esc(lbl(v))}</b> · stock ${v.stock}${v.price!=null?' · '+fmt(v.price):''}<div class="thumbs">${v.images.map((u,i)=>`<span><img src="${esc(u)}" alt=""><button data-ri="${v.id}:${i}" title="Retirer l'image">×</button></span>`).join('')}</div><button class="btn sm" data-ev="${v.id}">Modifier</button> <button class="btn sm ghost" style="color:#b91c1c;border-color:#b91c1c" data-dv="${v.id}">Supprimer</button></div>`).join('')||'<p>Aucune variante. Ajoutez une première couleur ou un premier type ci-dessus.</p>'}`;
+ $('#back').onclick=tProd;const f=$('#vf');
+ f.onsubmit=async e=>{e.preventDefault();const v=n=>f.elements[n].value,id=v('id'),old=id?vs.find(x=>x.id===id).images:[];let imgs=[];
+  try{imgs=await up(f.elements.images.files)}catch(x){return alert(x.message)}
+  const row={product_id:pid,color:v('color')||null,type:v('type')||null,price:v('price')===''?null:+v('price'),stock:+v('stock'),images:[...old,...imgs]};
+  const{error}=id?await sb.from('product_variants').update(row).eq('id',id):await sb.from('product_variants').insert(row);if(error)return alert(error.message);tVar(pid)};
+ $('#tab').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ev){const v=vs.find(x=>x.id===b.dataset.ev);f.elements.id.value=v.id;f.elements.color.value=v.color??'';f.elements.type.value=v.type??'';f.elements.price.value=v.price??'';f.elements.stock.value=v.stock;scrollTo(0,0)}
+  if(b.dataset.dv&&confirm('Supprimer cette variante ?')){const{error}=await sb.from('product_variants').delete().eq('id',b.dataset.dv);if(error)alert(error.message);tVar(pid)}
+  if(b.dataset.ri){const[id,i]=b.dataset.ri.split(':'),v=vs.find(x=>x.id===id),images=v.images.filter((_,k)=>k!==+i);const{error}=await sb.from('product_variants').update({images}).eq('id',id);if(error)alert(error.message);tVar(pid)}})}
+async function tCat(){const{data}=await sb.from('categories').select('*').order('name');
+ $('#tab').innerHTML=`<form id="cf" class="box"><h2>Nouvelle catégorie</h2><label>Nom<input name="name" required></label><button class="btn">Ajouter</button></form><table>${data.map(c=>`<tr><td>${esc(c.name)}</td><td style="text-align:right"><button class="btn sm" data-r="${c.id}">Renommer</button> <button class="btn sm ghost" style="color:#b91c1c;border-color:#b91c1c" data-d="${c.id}">Supprimer</button></td></tr>`).join('')}</table>`;
+ $('#cf').onsubmit=async e=>{e.preventDefault();const n=e.target.elements.name.value.trim();const{error}=await sb.from('categories').insert({name:n,slug:slug(n)});if(error)alert(error.message);tCat()};
+ $('#tab').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.r){const n=prompt('Nouveau nom');if(n){const{error}=await sb.from('categories').update({name:n,slug:slug(n)}).eq('id',b.dataset.r);if(error)alert(error.message);tCat()}}
+  if(b.dataset.d&&confirm('Supprimer cette catégorie ?')){const{error}=await sb.from('categories').delete().eq('id',b.dataset.d);if(error)alert(error.message);tCat()}}}
+async function tOrd(){const{data}=await sb.from('orders').select('*,order_items(*)').order('created_at',{ascending:false});
+ $('#tab').innerHTML=`<div style="overflow-x:auto"><table><tr><th>Date</th><th>Client</th><th>Articles</th><th>Total</th><th>Statut</th></tr>${data.map(o=>`<tr><td>${new Date(o.created_at).toLocaleString('fr-FR')}</td><td>${esc(o.customer_name)}<br>${esc(o.phone)}<br>${esc(o.address)}</td><td>${o.order_items.map(i=>`${esc(i.product_name)}${i.variant_label?' ('+esc(i.variant_label)+')':''} × ${i.quantity}`).join('<br>')}</td><td>${fmt(o.total)}</td><td><select data-s="${o.id}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===o.status?'selected':''}>${v}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="5">Aucune commande pour le moment.</td></tr>'}</table></div>`;
+ $('#tab').onchange=async e=>{if(e.target.dataset.s){const{error}=await sb.from('orders').update({status:e.target.value}).eq('id',e.target.dataset.s);if(error)alert(error.message)}}}
+async function tCli(){const{data}=await sb.from('profiles').select('*').order('created_at',{ascending:false});
+ $('#tab').innerHTML=`<div style="overflow-x:auto"><table><tr><th>Nom</th><th>E-mail</th><th>Téléphone</th><th>Rôle</th><th>Inscrit le</th></tr>${data.map(p=>`<tr><td>${esc(p.full_name)}</td><td>${esc(p.email)}</td><td>${esc(p.phone)}</td><td>${p.role}</td><td>${new Date(p.created_at).toLocaleDateString('fr-FR')}</td></tr>`).join('')}</table></div>`}
+async function tRev(){const{data}=await sb.from('reviews').select('*,products(name)').order('created_at',{ascending:false});
+ $('#tab').innerHTML=`<table><tr><th>Produit</th><th>Client</th><th>Note</th><th>Commentaire</th><th></th></tr>${data.map(r=>`<tr><td>${esc(r.products?.name)}</td><td>${esc(r.author_name)}</td><td>${'★'.repeat(r.rating)}</td><td>${esc(r.comment)}</td><td><button class="btn sm ghost" data-d="${r.id}">Supprimer</button></td></tr>`).join('')||'<tr><td colspan="5">Aucun avis pour le moment.</td></tr>'}</table>`;
+ $('#tab').onclick=async e=>{const b=e.target.closest('[data-d]');if(b&&confirm('Supprimer cet avis ?')){const{error}=await sb.from('reviews').delete().eq('id',b.dataset.d);if(error)alert(error.message);tRev()}}}
+init();
