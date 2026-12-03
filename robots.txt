@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /panier.html
+
+Sitemap: https://VOTRE-SITE.netlify.app/sitemap.xml
